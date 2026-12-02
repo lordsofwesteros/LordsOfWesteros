@@ -1,34 +1,46 @@
 import * as THREE from 'https://esm.sh/three@0.160.0';
 import {OrbitControls} from 'https://esm.sh/three@0.160.0/examples/jsm/controls/OrbitControls.js';
 import {GLTFLoader} from 'https://esm.sh/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
+
 const canvas=document.getElementById('realm3d'),host=canvas?.parentElement;
 if(canvas&&host){
- const scene=new THREE.Scene();scene.background=new THREE.Color(0x9aa6a7);scene.fog=new THREE.Fog(0x9aa6a7,48,125);
- const camera=new THREE.PerspectiveCamera(42,1,.1,220);camera.position.set(24,18,31);
- const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
- const controls=new OrbitControls(camera,canvas);controls.target.set(0,2,0);controls.enableDamping=true;controls.dampingFactor=.06;controls.minDistance=12;controls.maxDistance=58;controls.maxPolarAngle=Math.PI*.48;
- scene.add(new THREE.HemisphereLight(0xe1e8ed,0x454035,2));const sun=new THREE.DirectionalLight(0xffdfb5,3.2);sun.position.set(-18,28,15);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);const fill=new THREE.DirectionalLight(0x9eb5c5,1.1);fill.position.set(18,12,-20);scene.add(fill);
- const ground=new THREE.Mesh(new THREE.PlaneGeometry(180,180),new THREE.MeshStandardMaterial({color:0x66695d,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground);
- const stone=new THREE.MeshStandardMaterial({color:0x77776e,roughness:.95}),dark=new THREE.MeshStandardMaterial({color:0x454943,roughness:.95}),roof=new THREE.MeshStandardMaterial({color:0x45413b,roughness:.95}),wood=new THREE.MeshStandardMaterial({color:0x574431,roughness:.9});
- function box(p,w,h,d,m,x,y,z){let o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y+h/2,z);o.castShadow=o.receiveShadow=true;p.add(o);return o}
- function tower(x,z,h=9){let g=new THREE.Group();g.position.set(x,0,z);let b=new THREE.Mesh(new THREE.CylinderGeometry(2,2.4,h,12),stone);b.position.y=h/2;b.castShadow=b.receiveShadow=true;g.add(b);let c=new THREE.Mesh(new THREE.ConeGeometry(2.5,3.5,12),roof);c.position.y=h+1.7;c.castShadow=true;g.add(c);let band=new THREE.Mesh(new THREE.CylinderGeometry(2.08,2.08,.35,12),dark);band.position.y=h*.72;g.add(band);scene.add(g)}
- function house(x,z,s=1){let g=new THREE.Group();g.position.set(x,0,z);box(g,5*s,3.4*s,4*s,stone,0,0,0);let r=new THREE.Mesh(new THREE.ConeGeometry(3.8*s,2.5*s,4),roof);r.rotation.y=Math.PI/4;r.position.y=4.2*s;r.castShadow=true;g.add(r);box(g,.8*s,1.7*s,.14*s,wood,0,.1*s,2.05*s);for(let i of [-1,1])box(g,.42*s,.7*s,.13*s,dark,1.3*s,1*s,i*1.65*s);scene.add(g)}
- // Fortified stone keep, curtain walls, gatehouse and a dense market street.
- for(const p of [[-12,-8],[12,-8],[-12,10],[12,10]])tower(p[0],p[1],9);
- box(scene,25,4,2,stone,0,0,-10);box(scene,25,4,2,stone,0,0,12);box(scene,2,4,22,stone,-12,0,1);box(scene,2,4,22,stone,12,0,1);
- tower(0,-10,13);tower(-5,-10,10);tower(5,-10,10);
- house(-20,-2,1.2);house(-21,7,.9);house(20,-1,1.1);house(20,8,.9);house(-5,19,.85);house(7,20,1);
- const roadMat=new THREE.MeshStandardMaterial({color:0x777064,roughness:1});function road(x,z,w,d){let m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),roadMat);m.rotation.x=-Math.PI/2;m.position.set(x,.01,z);scene.add(m)}road(0,7,7,58);road(-1,-8,45,5);road(13,2,4,28);
- for(let i=0;i<5;i++){let x=-8+i*4;box(scene,2.5,1.5,1.7,wood,x,0,5);let a=new THREE.Mesh(new THREE.BoxGeometry(2.8,.18,2),new THREE.MeshStandardMaterial({color:i%2?0x704b3e:0x8a7550}));a.position.set(x,2.2,5);a.castShadow=true;scene.add(a)}
- const trunk=new THREE.MeshStandardMaterial({color:0x493a2b}),leaves=new THREE.MeshStandardMaterial({color:0x39483a});
- for(let i=0;i<30;i++){let x=Math.sin(i*12.7)*(17+Math.random()*8),z=Math.cos(i*8.3)*(13+Math.random()*10);if(Math.abs(x)<14&&Math.abs(z)<13)continue;let t=new THREE.Mesh(new THREE.CylinderGeometry(.18,.28,2.4,7),trunk);t.position.set(x,1.2,z);t.castShadow=true;scene.add(t);let l=new THREE.Mesh(new THREE.ConeGeometry(1.7,4.5,8),leaves);l.position.set(x,4,z);l.castShadow=true;scene.add(l)}
- const loader=new GLTFLoader(),mixers=[],clock=new THREE.Clock(),assetRoot='https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/main/public/glb/';
- function load(path,pos,scale,rot=0){loader.load(assetRoot+path,g=>{let m=g.scene;m.position.set(...pos);m.scale.setScalar(scale);m.rotation.y=rot;m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});scene.add(m);if(g.animations?.length){let mx=new THREE.AnimationMixer(m);g.animations.forEach(a=>mx.clipAction(a).play());mixers.push(mx)}},undefined,()=>{});}
- // Quaternius models are CC0; the horses include animation clips.
- load('animals_pack/Horse.glb',[-2,0,8],1.9,.4);load('animals_pack/Horse_White.glb',[3,0,10],1.8,2.6);
- load('modular_men/Farmer.glb',[-7,0,4],1.25,.4);load('modular_men/King.glb',[8,0,2],1.2,3.1);load('modular_men/Adventurer.glb',[1,0,1],1.2,1.7);load('modular_men/Casual.glb',[-10,0,8],1.2,0);load('modular_men/Farmer.glb',[10,0,7],1.2,2.4);
- let auto=false;const rb=document.getElementById('sceneRotate');rb?.addEventListener('click',()=>{auto=!auto;rb.classList.toggle('active',auto)});document.getElementById('sceneZoomIn')?.addEventListener('click',()=>camera.position.multiplyScalar(.86));document.getElementById('sceneZoomOut')?.addEventListener('click',()=>camera.position.multiplyScalar(1.16));document.getElementById('sceneReset')?.addEventListener('click',()=>{camera.position.set(24,18,31);controls.target.set(0,2,0)});
- const loading=document.getElementById('sceneLoading');setTimeout(()=>loading?.classList.add('hidden'),8000);
- function resize(){let w=host.clientWidth,h=host.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(host);resize();
- function frame(){requestAnimationFrame(frame);let dt=Math.min(clock.getDelta(),.05);mixers.forEach(m=>m.update(dt));if(auto)scene.rotation.y+=dt*.08;controls.update();renderer.render(scene,camera)}frame();loading?.classList.add('hidden');
+ const scene=new THREE.Scene();scene.background=new THREE.Color(0x9aa4a4);scene.fog=new THREE.Fog(0x9aa4a4,65,170);
+ const camera=new THREE.PerspectiveCamera(42,1,.1,260);camera.position.set(28,19,36);
+ const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
+ const controls=new OrbitControls(camera,canvas);controls.target.set(0,2,0);controls.enableDamping=true;controls.dampingFactor=.055;controls.minDistance=12;controls.maxDistance=78;controls.maxPolarAngle=Math.PI*.47;
+ scene.add(new THREE.HemisphereLight(0xe4e8e6,0x454035,2.1));const sun=new THREE.DirectionalLight(0xffdfb7,3.1);sun.position.set(-25,35,18);sun.castShadow=true;sun.shadow.mapSize.set(1536,1536);sun.shadow.camera.left=-55;sun.shadow.camera.right=55;sun.shadow.camera.top=55;sun.shadow.camera.bottom=-55;scene.add(sun);const fill=new THREE.DirectionalLight(0x9eb5c7,1.15);fill.position.set(25,16,-28);scene.add(fill);
+ const ground=new THREE.Mesh(new THREE.PlaneGeometry(240,240),new THREE.MeshStandardMaterial({color:0x68695d,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-.16;ground.receiveShadow=true;scene.add(ground);
+ const pathMat=new THREE.MeshStandardMaterial({color:0x817967,roughness:1});
+ function path(x,z,w,d){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),pathMat);m.rotation.x=-Math.PI/2;m.position.set(x,-.12,z);scene.add(m)}
+ path(0,6,9,100);path(-1,-12,100,8);path(18,0,7,55);path(-20,0,6,40);
+ const loader=new GLTFLoader(),mixers=[],walkers=[],clock=new THREE.Clock();
+ const root='https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/main/public/glb/';
+ function asset(file,pos,scale=1,rot=0,parent=scene){loader.load(root+file,g=>{const m=g.scene;m.position.set(...pos);m.scale.setScalar(scale);m.rotation.y=rot;m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.roughness=Math.max(o.material.roughness??.7,.78)}}});parent.add(m);if(g.animations?.length){const mx=new THREE.AnimationMixer(m);g.animations.forEach(a=>mx.clipAction(a).play());mixers.push(mx)}return m},undefined,()=>{});}
+ // A full medieval settlement assembled from actual textured GLB assets (not CSS or primitive-house stand-ins).
+ asset('modular_medieval_buildings_pack/LargeSquareTowerBricks.glb',[-18,0,-24],2.4);
+ asset('modular_medieval_buildings_pack/LargeSquareTowerBricks.glb',[18,0,-24],2.4);
+ asset('modular_medieval_buildings_pack/LargeTower.glb',[0,0,-30],2.6);
+ asset('modular_medieval_buildings_pack/WallEntranceBricks.glb',[0,0,-20],2.3);
+ asset('modular_medieval_buildings_pack/TallWallBricks.glb',[-12,0,-20],2.1,Math.PI/2);
+ asset('modular_medieval_buildings_pack/TallWallBricks.glb',[12,0,-20],2.1,Math.PI/2);
+ asset('modular_medieval_buildings_pack/WatchTowerWRoof.glb',[-28,0,4],2.2);
+ asset('modular_medieval_buildings_pack/WatchTowerWRoof.glb',[28,0,4],2.2);
+ const village='medieval_village_pack/';
+ const homes=[[-25,-10,1.6],[-22,3,1.5],[-26,15,1.45],[-14,18,1.45],[14,18,1.55],[25,15,1.5],[24,1,1.65],[25,-12,1.4],[-13,29,1.5],[1,29,1.6],[14,30,1.5],[-31,27,1.4],[32,27,1.5]];
+ homes.forEach(([x,z,k],i)=>asset(village+'House_'+(i%4+1)+'.glb',[x,0,z],k,(i%4)*.7));
+ asset(village+'Inn.glb',[-8,0,14],1.8,.25);asset(village+'Blacksmith.glb',[9,0,14],1.8,Math.PI);
+ asset(village+'Stable.glb',[17,0,-3],1.7,-Math.PI/2);asset(village+'Mill.glb',[-28,0,-22],2.0,.6);
+ asset(village+'Bell_Tower.glb',[4,0,23],1.8);
+ asset(village+'Well.glb',[-3,0,5],1.3);
+ for(let i=0;i<7;i++){asset(village+'MarketStand_'+(i%2+1)+'.glb',[-9+i*3,0,1],1.35,(i%2)*.2)}
+ for(let i=0;i<5;i++){asset(village+'Cart.glb',[-15+i*7,0,9+(i%2)*4],1.25,i%2?Math.PI:0)}
+ for(let i=0;i<12;i++){asset(village+'Barrel.glb',[-12+(i%6)*4,0,3+Math.floor(i/6)*2],.9)}
+ // Moving villagers follow the market road; horse models are real 3D assets with any bundled clips enabled.
+ function walker(file,phase,lane,speed,scale){const group=new THREE.Group();scene.add(group);asset(file,[0,0,0],scale,0,group);walkers.push({group,phase,lane,speed})}
+ walker('modular_men/Farmer.glb',0,-2,.22,1.25);walker('modular_men/Adventurer.glb',2,2,.18,1.22);walker('modular_men/Casual.glb',4,-3,.16,1.2);walker('modular_men/King.glb',6,3,.12,1.18);walker('animals_pack/Horse.glb',1,4,.2,1.8);walker('animals_pack/Horse_White.glb',4,-5,.17,1.8);
+ let auto=false;const rb=document.getElementById('sceneRotate');rb?.addEventListener('click',()=>{auto=!auto;rb.classList.toggle('active',auto)});
+ document.getElementById('sceneZoomIn')?.addEventListener('click',()=>camera.position.multiplyScalar(.86));document.getElementById('sceneZoomOut')?.addEventListener('click',()=>camera.position.multiplyScalar(1.16));document.getElementById('sceneReset')?.addEventListener('click',()=>{camera.position.set(28,19,36);controls.target.set(0,2,0)});
+ const loading=document.getElementById('sceneLoading');let loaded=0;const timer=setInterval(()=>{loaded++;if(loaded>15){loading?.classList.add('hidden');clearInterval(timer)}},500);
+ function resize(){const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(host);resize();
+ function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.05);mixers.forEach(m=>m.update(dt));walkers.forEach(w=>{w.phase+=dt*w.speed;w.group.position.set(Math.sin(w.phase)*7,0, w.lane+Math.cos(w.phase)*1.8);w.group.rotation.y=Math.atan2(Math.cos(w.phase),-Math.sin(w.phase))});if(auto)scene.rotation.y+=dt*.06;controls.update();renderer.render(scene,camera)}frame();
 }
